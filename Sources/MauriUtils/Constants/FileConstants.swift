@@ -17,4 +17,6 @@ public enum DecodeException: Error {
 public enum FileExtension: String {
     case plist
     case json
+    case txt
+    case csv
 }
