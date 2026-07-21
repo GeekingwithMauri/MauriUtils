@@ -52,7 +52,7 @@ Expected output:
 
 ```
 people: 3 | avg score: 83.66666666666667
-csv header: ["id", "name", "score"] | data rows: 2
+csv header: ["id", "name", "score"] | data rows: 3
 queue dequeue: 1
 ```
 
