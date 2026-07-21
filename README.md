@@ -6,8 +6,8 @@
 
 A tiny, zero-dependency Swift package of the helpers you end up rewriting in every project: file decoding, collection math, and a lightweight MVVM binding primitive.
 
-- **Platforms:** iOS 13+ / macOS 10.14+
-- **Swift tools:** 5.3+
+- **Platforms:** iOS 18+ / macOS 10.15+
+- **Swift tools:** 6.0+
 
 ## Installation
 
@@ -15,7 +15,7 @@ Swift Package Manager. Add it in Xcode via **File → Add Packages…** with `ht
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/mchirino89/MauriUtils", from: "1.0.0")
+    .package(url: "https://github.com/mchirino89/MauriUtils", from: "2.0.0")
 ]
 ```
 
