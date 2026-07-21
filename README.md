@@ -1,15 +1,106 @@
 ![Swift](https://github.com/mchirino89/MauriUtils/workflows/Swift/badge.svg?branch=main)
-[![GitHub license](https://img.shields.io/github/license/mchirino89/MauriNet?style=flat-square)](https://github.com/mchirino89/MauriNet/blob/main/LICENSE)
-[![Twitter](https://img.shields.io/twitter/url?url=https%3A%2F%2Ftwitter.com%2FChirino89M)](https://twitter.com/intent/tweet?text=Wow:&url=https%3A%2F%2Fgithub.com%2Fmchirino89%2FMauriNet)
+[![GitHub license](https://img.shields.io/github/license/mchirino89/MauriUtils?style=flat-square)](https://github.com/mchirino89/MauriUtils/blob/main/LICENSE)
+[![Twitter](https://img.shields.io/twitter/url?url=https%3A%2F%2Ftwitter.com%2FChirino89M)](https://twitter.com/intent/tweet?text=Wow:&url=https%3A%2F%2Fgithub.com%2Fmchirino89%2FMauriUtils)
 
 # MauriUtils
 
-This helper library includes some of the most basic and used commonly written features in everyday Swift development such as:
+A tiny, zero-dependency Swift package of the helpers you end up rewriting in every project: file decoding, collection math, and a lightweight MVVM binding primitive.
 
-- `JSON/PlistDecodable`: structs that handle JSON's decoding data (_Decodable_ compliant models). Worry only about passing in its Type and decoding strategy (only if you wish to for the later one, otherwise a `.default` will be implemented for you)
+- **Platforms:** iOS 13+ / macOS 10.14+
+- **Swift tools:** 5.3+
 
-- `FileReader`: read locally stored files within your project or inside the app's bundle with handy `struct`.
+## Installation
 
-- Several `Array/Sequence` helper methods such as `.generateRandomElements(arraySize: Int)`, `.average`, `numberOfOccurrences(of inputTarget: Element)` and more!
+Swift Package Manager. Add it in Xcode via **File → Add Packages…** with `https://github.com/mchirino89/MauriUtils`, or in your `Package.swift`:
 
-Feel free to submit your pull requests and I'll happily check them. Thanks!
+```swift
+dependencies: [
+    .package(url: "https://github.com/mchirino89/MauriUtils", from: "1.0.0")
+]
+```
+
+## What's inside
+
+### File reading & decoding
+
+`FileReader` reads bundled or on-disk files and decodes JSON/plist straight into your `Decodable` models.
+
+```swift
+let reader = FileReader()
+
+// Raw data from the app bundle (defaults to .json)
+let data = reader.read(from: "config")
+
+// Decode a bundled JSON file in one call
+let user: User = try reader.decodeJSON(from: "user")
+
+// Decode a bundled plist
+let settings: Settings = try reader.decodePlist(from: "Settings")
+
+// Read a UTF-8 text file at an absolute path
+let raw = reader.readText(atPath: "/tmp/interview.csv")
+```
+
+Need finer control? `JSONDecodable.map` and `PlistDecodable.map` decode raw `Data` with custom key/date strategies:
+
+```swift
+let model: Model = try JSONDecodable.map(input: data,
+                                         with: .convertFromSnakeCase,
+                                         dateDecoding: .iso8601)
+```
+
+Both throw `DecodeException` (`.notFound` / `.unparseable`) so failures are explicit.
+
+### Delimited text (CSV & friends)
+
+`DelimitedText` splits plain-text datasets into lines or trimmed field rows.
+
+```swift
+DelimitedText.lines(raw)              // non-empty lines
+DelimitedText.rows(raw)               // comma-separated fields
+DelimitedText.rows(raw, separator: "\t")
+```
+
+> Naive splitter — no quoted-field/embedded-delimiter handling. Fine for clean datasets; reach for a real RFC-4180 parser if your cells contain quoted commas.
+
+### Sequence & Array helpers
+
+```swift
+[3.0, 4.0, 5.0].average             // 4.0
+[1, 2, 2, 3].numberOfOccurrences(of: 2)   // 2
+[1, 2, 3, 4].count(where: { $0 > 2 })     // 2
+[1, 2, 3].sum                       // 6
+
+[Int].generateRandomElements(arraySize: 5)
+
+var list = [1, 2, 3]
+list.rearrange(from: 0, to: 2)      // [2, 3, 1]
+list.mergeElements(newElements: [3, 4])   // [2, 3, 1, 4] (dedupes)
+list.removing(2)                    // returns a copy without 2
+list.isSingleElement                // false
+```
+
+### MVVM binding
+
+`Dynamic<T>` is a minimal observable box; `DataSource<T>` wraps a dynamic array for table/collection views.
+
+```swift
+let name = Dynamic("")
+name.update { print("changed to \($0)") }
+name.value = "Mauricio"   // fires the listener
+
+let source = DataSource<Row>()
+source.data.update { rows in /* reload UI */ }
+```
+
+### Main-thread helper
+
+```swift
+executeMainThreadUpdate {
+    // runs now if already on main, otherwise dispatched to it
+}
+```
+
+## Contributing
+
+Pull requests welcome — I'll happily review them. Thanks!
