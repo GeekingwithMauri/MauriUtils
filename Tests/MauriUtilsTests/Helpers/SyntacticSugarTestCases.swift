@@ -1,6 +1,6 @@
 //
 //  SyntacticSugarTestCases.swift
-//  
+//
 //
 //  Created by Mauricio Chirino on 04/01/21.
 //
@@ -8,55 +8,36 @@
 import XCTest
 @testable import MauriUtils
 
+/// Closures never capture `self`, so they satisfy `executeMainThreadUpdate`'s `@Sendable` requirement.
 final class SyntacticSugarTestCases: XCTestCase {
-    var expectation: XCTestExpectation!
-    var dummyArray: [Int]!
+    /// ponytail: unchecked because only the main thread touches it; use Mutex once the package targets macOS 15.
+    private final class Flag: @unchecked Sendable { var value = false }
 
-    override func setUp() {
-        super.setUp()
-        expectation = expectation(description: "Update on main thread safely")
-    }
+    func testSafelyBackgroundThreadUpdate() async {
+        // Nonisolated async tests run on the global executor, i.e. off the main thread.
+        let ranOnMain = await withCheckedContinuation { continuation in
+            // Given
+            XCTAssertFalse(
+                Thread.isMainThread,
+                "Precondition: start off the main thread"
+            )
 
-    override func tearDown() {
-        super.tearDown()
-        expectation = nil
-        dummyArray.removeAll()
-    }
+            // When
+            executeMainThreadUpdate { continuation.resume(returning: Thread.isMainThread) }
+        }
 
-    func testSafelyBackgroundThreadUpdate() {
-        givenInitialSetup()
-        whenUpdateIsExecutedInBackgroundThread()
-        thenVerifyProperUpdate()
+        // Then
+        XCTAssertTrue(ranOnMain)
     }
 
     func testDirectMainThreadRun() {
-        givenInitialSetup()
-        whenOperationIsExecutedInTheMainThread()
-        thenVerifyProperUpdate()
-    }
-}
+        // Given: XCTest runs synchronous tests on the main thread
+        let ranOnMain = Flag()
 
-private extension SyntacticSugarTestCases {
-    func givenInitialSetup() {
-        dummyArray = []
-    }
+        // When
+        executeMainThreadUpdate { ranOnMain.value = Thread.isMainThread }
 
-    func whenUpdateIsExecutedInBackgroundThread() {
-        DispatchQueue.global(qos: .background).async { [unowned self] in
-            whenOperationIsExecutedInTheMainThread()
-        }
-    }
-
-    func whenOperationIsExecutedInTheMainThread() {
-        executeMainThreadUpdate { [unowned self] in
-            dummyArray.append(contentsOf: [1, 2, 3])
-            expectation.fulfill()
-        }
-    }
-
-    func thenVerifyProperUpdate() {
-        waitForExpectations(timeout: 1) { [unowned self] _ in
-            XCTAssertEqual(dummyArray.count, 3)
-        }
+        // Then: already set on return, so it ran synchronously on main
+        XCTAssertTrue(ranOnMain.value)
     }
 }
