@@ -15,7 +15,7 @@ Swift Package Manager. Add it in Xcode via **File → Add Packages…** with `ht
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/mchirino89/MauriUtils", from: "2.0.0")
+    .package(url: "https://github.com/mchirino89/MauriUtils", from: "3.0.0")
 ]
 ```
 
@@ -33,6 +33,10 @@ let data = reader.read(from: "config")
 
 // Decode a bundled JSON file in one call
 let user: User = try reader.decodeJSON(from: "user")
+
+// Dates default to .iso8601Flexible: "2024-01-14T08:32:00Z", "...00.500Z" and
+// zone-less "2024-01-14T08:32:00" (read as UTC). Pass any other strategy to override.
+let strict: User = try reader.decodeJSON(from: "user", dateDecoding: .iso8601)
 
 // Decode a bundled plist
 let settings: Settings = try reader.decodePlist(from: "Settings")
@@ -100,6 +104,8 @@ executeMainThreadUpdate {
     // runs now if already on main, otherwise dispatched to it
 }
 ```
+
+The closure is `@Sendable`: capture Sendable values, not a non-Sendable `self`.
 
 ## Contributing
 
