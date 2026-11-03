@@ -17,10 +17,15 @@ public struct FileReader {
     ///   - filename: file's name without its extension
     ///   - type: file's extension. Defaults to `.json` type
     /// - Returns: If successful, raw data retrieved from the file. Otherwise (file not found) a `nil` value is returned
-    public func read(in bundle: Bundle = .main,
-                     from filename: String,
-                     and type: FileExtension = .json) -> Data? {
-        guard let file = bundle.url(forResource: filename, withExtension: type.rawValue) else {
+    public func read(
+        in bundle: Bundle = .main,
+        from filename: String,
+        and type: FileExtension = .json
+    ) -> Data? {
+        guard let file = bundle.url(
+            forResource: filename,
+            withExtension: type.rawValue
+        ) else {
             debugPrint("No file found for \(filename).\(type.rawValue)")
             return nil
         }
@@ -44,15 +49,28 @@ public struct FileReader {
     /// - Parameters:
     ///   - bundle: project's `bundle` where the file should be looked on. Defaults to the `.main` one
     ///   - filename: file's name without its extension
+    ///   - dateDecoding: date decoding strategy. Defaults to `.iso8601Flexible`, which accepts everything `.iso8601` does
+    ///     plus fractional seconds and time-zone-less timestamps (read as UTC)
     /// - Throws: Possible `DecodeException` exceptions along the way if the file isn't found or it was impossible to parse
     /// - Returns: Decoded `Decodable` object type
-    public func decodeJSON<T: Decodable>(in bundle: Bundle = .main, from filename: String) throws -> T {
-        guard let validData = read(in: bundle, from: filename, and: .json) else {
+    public func decodeJSON<T: Decodable>(
+        in bundle: Bundle = .main,
+        from filename: String,
+        dateDecoding: JSONDecoder.DateDecodingStrategy = .iso8601Flexible
+    ) throws -> T {
+        guard let validData = read(
+            in: bundle,
+            from: filename,
+            and: .json
+        ) else {
             throw DecodeException.notFound
         }
 
         do {
-            let validJSON: T = try JSONDecodable.map(input: validData)
+            let validJSON: T = try JSONDecodable.map(
+                input: validData,
+                dateDecoding: dateDecoding
+            )
 
             return validJSON
         } catch {
@@ -67,8 +85,15 @@ public struct FileReader {
     ///   - filename: file's name without its extension
     /// - Throws: Possible `DecodeException` exceptions along the way if the file isn't found or it was impossible to parse
     /// - Returns: Decoded `Decodable` object type
-    public func decodePlist<T: Decodable>(in bundle: Bundle = .main, from filename: String) throws -> T {
-        guard let validData = read(in: bundle, from: filename, and: .plist) else {
+    public func decodePlist<T: Decodable>(
+        in bundle: Bundle = .main,
+        from filename: String
+    ) throws -> T {
+        guard let validData = read(
+            in: bundle,
+            from: filename,
+            and: .plist
+        ) else {
             throw DecodeException.notFound
         }
 
