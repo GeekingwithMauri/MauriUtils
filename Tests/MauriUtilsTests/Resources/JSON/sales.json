@@ -1,0 +1,6 @@
+[
+    {"city": "Quito",  "sold_on": "2024-01-14", "amount": "10", "refunded": "false"},
+    {"city": "Lima",   "sold_on": "2024-01-20", "amount": "40", "refunded": "false"},
+    {"city": "Quito",  "sold_on": "2024-01-31", "amount": "20", "refunded": "true"},
+    {"city": "Bogota", "sold_on": "2024-02-01", "amount": "90", "refunded": "false"}
+]

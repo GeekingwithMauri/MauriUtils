@@ -1,0 +1,4 @@
+[
+    {"sold_on": "2024-01-14", "unit_price": "18", "refunded": "true"},
+    {"sold_on": "2024-01-14", "unit_price": 18, "refunded": false}
+]
