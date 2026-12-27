@@ -55,6 +55,43 @@ let model: Model = try JSONDecodable.map(input: data,
 
 Both throw `DecodeException` (`.notFound` / `.unparseable`) so failures are explicit.
 
+#### From a link or a path
+
+`decodeJSON(at:)` takes a web link or a file path. It maps `snake_case` keys for you.
+
+```swift
+let sales: [Sale] = try FileReader().decodeJSON(at: "https://example.com/sales.json")
+let sales: [Sale] = try FileReader().decodeJSON(at: "~/Downloads/sales.json")
+```
+
+> Web links load synchronously. Fine for scripts and tests; use `URLSession` in an app.
+
+If the content doesn't match the model, it throws a `DecodingFailure` that names the field:
+
+```
+[0].amount: Expected to decode Int but found a string instead.
+```
+
+#### Numbers and booleans stored as strings
+
+`@Flexible` reads `18` and `"18"`, `true` and `"true"`. Text it can't convert still throws.
+
+```swift
+struct Sale: Decodable {
+    @Flexible var amount: Int
+    @Flexible var refunded: Bool
+}
+```
+
+#### Dates in a fixed format
+
+```swift
+let sales: [Sale] = try FileReader().decodeJSON(
+    at: "~/Downloads/sales.json",
+    dateDecoding: .pattern("yyyy-MM-dd")   // read as UTC
+)
+```
+
 ### Delimited text (CSV & friends)
 
 `DelimitedText` splits plain-text datasets into lines or trimmed field rows.
@@ -82,6 +119,50 @@ list.rearrange(from: 0, to: 2)      // [2, 3, 1]
 list.mergeElements(newElements: [3, 4])   // [2, 3, 1, 4] (dedupes)
 list.removing(2)                    // returns a copy without 2
 list.isSingleElement                // false
+```
+
+### Grouping & ranking
+
+| Question | Helper |
+| --- | --- |
+| Which rows have the largest X? | `sortedDescending(by:)` |
+| How much X does each group add up to? | `totals(by:adding:)` |
+| How often does each group appear? | `counts(by:)` |
+
+Results are largest first. Ties keep the order in which they first appeared, so output is the same on every run.
+
+A full example, with `sales.json` holding:
+
+```json
+[
+    {"city": "Quito",  "sold_on": "2024-01-14", "amount": "10", "refunded": "false"},
+    {"city": "Lima",   "sold_on": "2024-01-20", "amount": "40", "refunded": "false"},
+    {"city": "Quito",  "sold_on": "2024-01-31", "amount": "20", "refunded": "true"},
+    {"city": "Bogota", "sold_on": "2024-02-01", "amount": "90", "refunded": "false"}
+]
+```
+
+```swift
+struct Sale: Decodable {
+    let city: String
+    let soldOn: String
+    @Flexible var amount: Int
+    @Flexible var refunded: Bool
+}
+
+let sales: [Sale] = try FileReader().decodeJSON(at: "~/Downloads/sales.json")
+let january = sales.filter { $0.soldOn.hasPrefix("2024-01") }
+
+// Largest sale that wasn't refunded
+sales.filter { !$0.refunded }.sortedDescending(by: \.amount).first?.city   // "Bogota"
+
+// City that sold the most in January
+january.totals(by: \.city, adding: \.amount).first   // (key: "Lima", total: 40)
+
+// Two cities with the most sales in January
+for (city, count) in january.counts(by: \.city).prefix(2) {
+    print("\(city) - \(count)")   // Quito - 2, then Lima - 1
+}
 ```
 
 ### MVVM binding
