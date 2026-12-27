@@ -86,9 +86,9 @@ struct Review: Decodable {
 
 | JSON for `stars` | `Int?` | `Int` |
 | --- | --- | --- |
-| `4` or `"4"` | `4` | `4` |
+| `4`, `"4"`, `4.0` or `"4.0"` | `4` | `4` |
 | `null`, `""` or no key | `nil` | throws |
-| `"four"` | throws | throws |
+| `4.5` or `"four"` | throws | throws |
 
 `String?` keeps `""` as an empty string. To use a `LosslessStringConvertible` type of your own, add `extension Sku: FlexibleDecodable { }`.
 

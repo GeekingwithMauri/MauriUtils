@@ -16,6 +16,7 @@ import Foundation
 /// - An optional is `nil` when the key is missing, the value is `null`, or the text is empty.
 ///   The exception is `String?`, which keeps empty text as `""`.
 /// - A non-optional throws in those cases.
+/// - A whole number with decimals (`18.0` or `"18.0"`) fits an `Int`. One with a fraction (`18.5`) throws.
 /// - Text that can't be converted (`"abc"` as `Int` or `Int?`) always throws, so bad data isn't mistaken for missing data.
 @propertyWrapper
 public struct Flexible<Value: FlexibleDecodable>: Decodable {
@@ -85,6 +86,13 @@ public protocol FlexibleDecodable: Decodable {
 public extension FlexibleDecodable where Self: LosslessStringConvertible {
     static func converted(from text: String) -> Self? {
         Self(text)
+    }
+}
+
+public extension FlexibleDecodable where Self: FixedWidthInteger {
+    /// Accepts whole numbers written with decimals (`"18.0"`), as `JSONDecoder` does for `18.0`. `"18.5"` is rejected.
+    static func converted(from text: String) -> Self? {
+        Self(text) ?? Double(text).flatMap(Self.init(exactly:))
     }
 }
 
