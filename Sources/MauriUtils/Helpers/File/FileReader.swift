@@ -74,7 +74,6 @@ public struct FileReader {
 
             return validJSON
         } catch {
-            debugPrint("The file has a corrupted format")
             throw DecodeException.unparseable
         }
     }
@@ -102,7 +101,6 @@ public struct FileReader {
 
             return validPlist
         } catch {
-            debugPrint("The file has a corrupted format")
             throw DecodeException.unparseable
         }
     }
