@@ -39,8 +39,10 @@ public extension FileReader {
             throw DecodingFailure(error)
         }
     }
+}
 
-    internal static func url(for location: String) -> URL {
+extension FileReader {
+    static func url(for location: String) -> URL {
         if let link = URL(string: location),
            ["http", "https"].contains(link.scheme?.lowercased()) {
             return link
@@ -52,6 +54,10 @@ public extension FileReader {
 
 public extension JSONDecoder.DateDecodingStrategy {
     /// Dates in a fixed format, e.g. `.pattern("yyyy-MM-dd")`. Read as UTC, regardless of the device's locale.
+    ///
+    /// If a value doesn't match the format, or the format itself is invalid, decoding throws and names the field.
+    /// Letters are case-sensitive: `MM` is the month and `mm` the minutes, so `yyyy-mm-dd` decodes to a wrong date
+    /// without an error.
     static func pattern(_ format: String) -> Self {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
