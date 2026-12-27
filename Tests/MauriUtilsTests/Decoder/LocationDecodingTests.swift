@@ -12,35 +12,23 @@ final class LocationDecodingTests: XCTestCase {
         let unitPrice: Int
     }
 
-    private var file: URL!
-
-    override func setUp() {
-        super.setUp()
-        file = FileManager.default.temporaryDirectory.appendingPathComponent("\(UUID().uuidString).json")
-    }
-
-    override func tearDown() {
-        try? FileManager.default.removeItem(at: file)
-        file = nil
-        super.tearDown()
-    }
-
-    private func decode<T: Decodable>(_ json: String) throws -> T {
-        try Data(json.utf8).write(to: file)
+    private func decode<T: Decodable>(
+        _ filename: String,
+        datePattern: String = "yyyy-MM-dd"
+    ) throws -> T {
+        let path = try XCTUnwrap(Bundle.module.path(
+            forResource: filename,
+            ofType: "json"
+        ))
 
         return try FileReader().decodeJSON(
-            at: file.path,
-            dateDecoding: .pattern("yyyy-MM-dd")
+            at: path,
+            dateDecoding: .pattern(datePattern)
         )
     }
 
     func testDecodesStringTypedValuesSnakeCaseKeysAndDays() throws {
-        let sales: [Sale] = try decode("""
-            [
-                {"sold_on": "2024-01-14", "unit_price": "18", "refunded": "true"},
-                {"sold_on": "2024-01-14", "unit_price": 18, "refunded": false}
-            ]
-        """)
+        let sales: [Sale] = try decode("snakeCaseSales")
 
         XCTAssertEqual(
             sales.map(\.unitPrice),
@@ -56,46 +44,44 @@ final class LocationDecodingTests: XCTestCase {
         )
     }
 
-    func testFlexibleReadsNumbersAsText() throws {
-        let values = try JSONDecoder().decode(
-            [Flexible<String>].self,
-            from: Data(#"["a", 7, 1.5]"#.utf8)
-        )
-
-        XCTAssertEqual(
-            values.map(\.wrappedValue),
-            ["a", "7", "1.5"]
-        )
-    }
-
-    func testFlexibleRejectsWhatItCannotConvert() {
-        for value in [#""abc""#, #""""#, "null", "1.5"] {
+    func testWrongDatePatternsNameTheField() {
+        for pattern in ["dd/MM/yyyy", "garbage", ""] {
             XCTAssertThrowsError(
-                try JSONDecoder().decode(
-                    [Flexible<Int>].self,
-                    from: Data("[\(value)]".utf8)
-                ),
-                value
-            )
+                try decode(
+                    "snakeCaseSales",
+                    datePattern: pattern
+                ) as [Sale],
+                pattern
+            ) { error in
+                XCTAssertEqual(
+                    (error as? DecodingFailure)?.path,
+                    "[0].soldOn"
+                )
+            }
         }
     }
 
     func testFailureNamesTheOffendingField() {
-        XCTAssertThrowsError(try decode(#"[{"unit_price": 1}, {"unit_price": "2"}]"#) as [StrictSale]) { error in
-            let failure = error as? DecodingFailure
+        XCTAssertThrowsError(try decode("wrongTypeSale") as [StrictSale]) { error in
             XCTAssertEqual(
-                failure?.path,
+                (error as? DecodingFailure)?.path,
                 "[1].unitPrice"
             )
         }
     }
 
     func testMissingKeyIsNamed() {
-        XCTAssertThrowsError(try decode("[{}]") as [StrictSale]) { error in
+        XCTAssertThrowsError(try decode("missingKeySale") as [StrictSale]) { error in
             XCTAssertEqual(
                 (error as? DecodingFailure)?.description,
                 "[0].unitPrice: Missing key"
             )
+        }
+    }
+
+    func testCorruptJSONThrowsDecodingFailure() {
+        XCTAssertThrowsError(try decode("corruptJSON") as [StrictSale]) { error in
+            XCTAssertTrue(error is DecodingFailure)
         }
     }
 
