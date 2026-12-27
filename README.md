@@ -74,14 +74,23 @@ If the content doesn't match the model, it throws a `DecodingFailure` that names
 
 #### Numbers and booleans stored as strings
 
-`@Flexible` reads `18` and `"18"`, `true` and `"true"`. Text it can't convert still throws.
+`@Flexible` reads `18` and `"18"`, `true` and `"true"`. Mark a property optional if the data may lack it.
 
 ```swift
-struct Sale: Decodable {
-    @Flexible var amount: Int
-    @Flexible var refunded: Bool
+struct Review: Decodable {
+    @Flexible var userId: Int
+    @Flexible var verified: Bool
+    @Flexible var stars: Int?
 }
 ```
+
+| JSON for `stars` | `Int?` | `Int` |
+| --- | --- | --- |
+| `4` or `"4"` | `4` | `4` |
+| `null`, `""` or no key | `nil` | throws |
+| `"four"` | throws | throws |
+
+`String?` keeps `""` as an empty string. To use a `LosslessStringConvertible` type of your own, add `extension Sku: FlexibleDecodable { }`.
 
 #### Dates in a fixed format
 
