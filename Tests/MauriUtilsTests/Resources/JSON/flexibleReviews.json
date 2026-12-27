@@ -1,0 +1,4 @@
+[
+    {"stars": 4, "verified": true, "comment": "ok"},
+    {"stars": "4", "verified": "true", "comment": "ok"}
+]

@@ -20,18 +20,16 @@ public enum FileDecodableError: Error {
             return .unknown
         }
 
+        debugPrint(DecodingFailure(parsedError).description)
+
         switch parsedError {
-        case .keyNotFound(let missingKey, let context):
-            debugPrint("Missing key: \(missingKey.stringValue). \(context.debugDescription)")
+        case .keyNotFound(let missingKey, _):
             return .missingKey(missingKey)
-        case .valueNotFound(let missingValue, let context):
-            debugPrint("Missing value for: \(missingValue). \(context.debugDescription)")
+        case .valueNotFound(let missingValue, _):
             return .missingValue(missingValue)
-        case .typeMismatch(let misMatch, let context):
-            debugPrint("Wrong type for: \(misMatch). \(context.debugDescription)")
+        case .typeMismatch(let misMatch, _):
             return .wrongFormat(misMatch)
         case .dataCorrupted(let context):
-            debugPrint("Data is corrupted. \(context.debugDescription).")
             return .dataCorrupted(context)
         @unknown default:
             debugPrint("Unhandled scenario")

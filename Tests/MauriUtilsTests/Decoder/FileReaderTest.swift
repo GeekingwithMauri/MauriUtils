@@ -23,7 +23,7 @@ final class FileReaderTest: XCTestCase {
     override func tearDown() {
         super.tearDown()
         fileReader = nil
-        try? FileManager.default.removeItem(atPath: folderPath)
+        try? FileManager.default.removeItem(atPath: folderPath + fileName)
     }
 
     private func createTestingFile() {
